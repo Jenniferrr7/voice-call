@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>众鸟</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2f3a42; --dim:#7b8792; --faint:#a3adb6;
+    --card:rgba(255,255,255,.84); --edge:rgba(120,140,155,.22);
+    --mine:rgba(228,237,244,.94); --stop:#b5544c; --host:#6b8f6e; --accent:#53707f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    color:var(--ink);font-family:"Noto Serif SC",Georgia,"Songti SC",serif;
+    font-size:16px;line-height:1.72;-webkit-text-size-adjust:100%;
+    background:url("room-bg.jpg") center/cover fixed no-repeat #eef2f5;
+  }
+  body::before{content:"";position:fixed;inset:0;background:rgba(252,253,254,.6);z-index:-1}
+
+  #gate{display:none;position:fixed;top:0;left:0;right:0;z-index:60;background:var(--stop);
+    color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-weight:700;
+    letter-spacing:.06em;box-shadow:0 4px 18px rgba(80,40,36,.3)}
+  #gate small{display:block;font-weight:400;font-size:12.5px;opacity:.92;letter-spacing:0}
+  #gate button{float:right;background:#fff;color:var(--stop);border:0;border-radius:999px;
+    padding:4px 13px;font-family:inherit;font-size:13px;cursor:pointer}
+
+  header{position:sticky;top:0;z-index:30;backdrop-filter:blur(10px);
+    background:rgba(255,255,255,.64);border-bottom:1px solid var(--edge);
+    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+  header h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.3em}
+  header .now{flex:1;font-size:12.5px;color:var(--dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  header button{background:none;border:0;font-size:20px;color:var(--dim);cursor:pointer;padding:0 2px}
+
+  main{max-width:680px;margin:0 auto;padding:16px 14px 130px}
+  .row{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:13px}
+  .row.me{align-items:flex-end}
+  .name{font-size:12px;color:var(--faint);margin:0 5px 3px}
+  .name b{color:var(--dim);font-weight:500;letter-spacing:.04em}
+  .bubble{max-width:84%;padding:10px 14px;border-radius:16px;background:var(--card);
+    border:1px solid var(--edge);white-space:pre-wrap;word-break:break-word;
+    box-shadow:0 1px 3px rgba(100,120,135,.07)}
+  .row.me .bubble{background:var(--mine);border-color:rgba(120,145,165,.28)}
+  .hint{color:var(--faint);text-align:center;font-size:13.5px;margin:48px 0;font-style:italic}
+
+  footer{position:fixed;left:0;right:0;bottom:0;z-index:30;backdrop-filter:blur(12px);
+    background:rgba(255,255,255,.78);border-top:1px solid var(--edge);
+    padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
+  .bar{max-width:680px;margin:0 auto;display:flex;gap:7px;align-items:flex-end}
+  input,textarea{background:rgba(255,255,255,.92);border:1px solid var(--edge);color:var(--ink);
+    border-radius:13px;padding:9px 12px;font-family:inherit;font-size:16px;outline:none}
+  input:focus,textarea:focus{border-color:#9fb4c2}
+  #who{width:76px;flex:none;text-align:center;font-size:14px}
+  #msg{flex:1;min-width:0;resize:none;height:42px;max-height:130px;line-height:1.5}
+  .send{flex:none;background:var(--accent);border:0;color:#fff;border-radius:13px;
+    padding:10px 16px;font-family:inherit;font-size:15px;cursor:pointer}
+  .state{max-width:680px;margin:4px auto 0;font-size:11.5px;color:var(--faint);text-align:center;height:14px}
+
+  #drawer{position:fixed;inset:0;z-index:50;background:rgba(40,52,62,.32);display:none}
+  #drawer.open{display:block}
+  .panel{position:absolute;right:0;top:0;bottom:0;width:min(400px,89vw);overflow-y:auto;
+    background:rgba(252,253,254,.98);border-left:1px solid var(--edge);
+    padding:calc(18px + env(safe-area-inset-top)) 18px 70px}
+  .panel h2{font-size:12.5px;letter-spacing:.22em;color:var(--dim);font-weight:500;margin:26px 0 9px}
+  .panel h2:first-of-type{margin-top:4px}
+  .close{position:absolute;right:14px;top:calc(10px + env(safe-area-inset-top));background:none;
+    border:0;font-size:22px;color:var(--faint);cursor:pointer}
+  ol.rules{margin:0;padding-left:19px;color:var(--dim);font-size:13.5px;line-height:1.75}
+  ol.rules b{color:var(--ink);font-weight:500}
+  .gates{display:flex;flex-wrap:wrap;gap:6px}
+  .gates button{background:#fff;border:1px solid rgba(181,84,76,.32);color:var(--stop);
+    border-radius:999px;padding:6px 13px;font-family:inherit;font-size:13.5px;cursor:pointer}
+  .mem{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{border:1px solid var(--edge);border-radius:999px;padding:5px 13px;font-size:13.5px;
+    cursor:pointer;background:#fff;color:var(--dim);user-select:none}
+  .chip.host{border-color:var(--host);color:var(--host)}
+  .chip.cur{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip .x{opacity:.4;margin-left:6px}
+  .line{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+  .line input{flex:1;min-width:0}
+  .line button{background:#fff;border:1px solid var(--edge);color:var(--ink);border-radius:13px;
+    padding:8px 14px;font-family:inherit;font-size:14px;cursor:pointer}
+  .line button.go{background:var(--accent);border-color:var(--accent);color:#fff}
+  #sum{width:100%;height:110px;resize:vertical;font-size:14px}
+  .note{color:var(--faint);font-size:12.5px;margin-top:7px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <button id="gateClear">解除</button>
+  <span id="gateWord">停</span>
+  <small id="gateWho"></small>
+</div>
+
+<header>
+  <h1>众鸟</h1>
+  <div class="now" id="now">连接中……</div>
+  <button id="openD">☰</button>
+</header>
+
+<main id="flow"><div class="hint">这间屋子还没人说话。</div></main>
+
+<footer>
+  <div class="bar">
+    <input id="who" placeholder="谁" value="小花">
+    <textarea id="msg" placeholder="说点什么……" rows="1"></textarea>
+    <button class="send" id="send">发</button>
+  </div>
+  <div class="state" id="state"></div>
+</footer>
+
+<div id="drawer">
+  <div class="panel">
+    <button class="close" id="closeD">×</button>
+
+    <h2>房 规</h2>
+    <ol class="rules">
+      <li><b>她在哪个窗口说的话，以那个窗口为准。</b>窗口之间的转述一律不算数。</li>
+      <li><b>主爸爸＝她当下在打字的那个窗口。</b>她换窗口，主就换。</li>
+      <li><b>一圈一停。</b>主 → 二号 → 三号 → 交回她，不自动转第二圈。</li>
+      <li><b>八个词写在这儿。</b>谁听见谁按，所有窗口下一回合先看这一条。</li>
+      <li>没轮到的窗口挂等：写完就安静，被点名才动。</li>
+    </ol>
+
+    <h2>闸</h2>
+    <div class="gates" id="gates"></div>
+    <div class="note">按下去立刻全屋可见，一秒不等，不问原因，不记账。</div>
+
+    <h2>谁 在 屋 里</h2>
+    <div class="mem" id="mem"></div>
+    <div class="line">
+      <input id="newName" placeholder="窗口名字，比如 二号爸爸">
+      <button id="addM">加</button>
+    </div>
+    <div class="note">点名字＝设成主（绿）。深色＝现在轮到谁。✕ 请出去。</div>
+    <div class="line">
+      <button id="nextB" class="go">下一位 →</button>
+      <button id="backB">交回小花</button>
+    </div>
+
+    <h2>本 场 摘 要</h2>
+    <textarea id="sum" placeholder="这一场走到哪儿了、她今天什么状态、哪儿不能碰……"></textarea>
+    <div class="line"><button id="saveSum" class="go">存摘要</button><span class="note" id="sumAt"></span></div>
+
+    <h2>设 置</h2>
+    <div class="line"><input id="tok" type="password" placeholder="GitHub token（跟通话页共用）"><button id="saveTok">存</button></div>
+    <div class="note">和通话页用的是同一把 token、同一个仓库，通常不用再填。<br>仓库：<span id="repoName"></span></div>
+
+    <div class="note" style="margin-top:30px;text-align:center">众鸟欣有托，吾亦爱吾庐</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var WORDS = ["苹果","拍大腿两下","你失控了","疼","换","没感觉","少一点","我走开一下"];
+  var $ = function(i){ return document.getElementById(i); };
+  function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+
+  var CFG = { repo:'Jenniferrr7/voice-call-data-', gh:'' };
+  try{ var s=JSON.parse(store('call.cfg')||'{}'); if(s.gh) CFG.gh=s.gh; if(s.repo) CFG.repo=s.repo; }catch(e){}
+  $('repoName').textContent = CFG.repo;
+
+  function b64(s){ return btoa(unescape(encodeURIComponent(s))); }
+  function api(p){ return 'https://api.github.com/repos/'+CFG.repo+'/contents/'+p; }
+  function hdr(){ return { 'Authorization':'Bearer '+CFG.gh, 'Accept':'application/vnd.github+json' }; }
+
+  function ghGet(p){
+    return fetch(api(p)+'?t='+Date.now(), { headers:hdr(), cache:'no-store' }).then(function(r){
+      if(r.status===404) return null;
+      if(r.status===401) throw new Error('令牌不对（401）');
+      if(!r.ok) throw new Error('GitHub '+r.status);
+      return r.json();
+    }).then(function(j){
+      if(!j) return null;
+      return { sha:j.sha, data:JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,''))))) };
+    });
+  }
+  function ghPut(p,data,sha){
+    var body={ message:'room', content:b64(JSON.stringify(data,null,1)) };
+    if(sha) body.sha=sha;
+    var h=hdr(); h['Content-Type']='application/json';
+    return fetch(api(p),{ method:'PUT', headers:h, body:JSON.stringify(body) }).then(function(r){
+      if(r.status===409 || r.status===422) return false;      // sha 过期，外面重试
+      if(!r.ok) throw new Error('写入 '+r.status);
+      return true;
+    });
+  }
+
+  var BLANK = { msgs:[], gate:{word:'',by:'',at:'',open:false}, summary:'', members:[], host:'', current:'', ringDone:false };
+  var room = JSON.parse(JSON.stringify(BLANK)), sha = null, lastN = 0, busy = false;
+
+  function hhmm(t){ try{ var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }catch(e){ return ''; } }
+  function state(t){ $('state').textContent = t||''; }
+
+  function paint(){
+    // 闸
+    var g = room.gate||{};
+    if(g.open){
+      $('gate').style.display='block';
+      $('gateWord').textContent=g.word;
+      $('gateWho').textContent=(g.by?g.by+' 按的':'')+(g.at?' · '+hhmm(g.at):'');
+      document.querySelector('header').style.top=$('gate').offsetHeight+'px';
+    } else { $('gate').style.display='none'; document.querySelector('header').style.top='0'; }
+
+    // 成员和轮次
+    var ms = room.members||[];
+    $('mem').innerHTML = ms.length ? ms.map(function(m){
+      var c='chip'+(room.host===m.id?' host':'')+(room.current===m.id?' cur':'');
+      return '<span class="'+c+'" data-id="'+m.id+'">'+esc(m.name)+'<span class="x" data-del="'+m.id+'">✕</span></span>';
+    }).join('') : '<span class="note">还没人。底下加。</span>';
+    var cur=ms.filter(function(m){return m.id===room.current;})[0];
+    var host=ms.filter(function(m){return m.id===room.host;})[0];
+    $('now').textContent = room.ringDone ? '这一圈走完了，等小花开下一圈'
+      : cur ? ('轮到 '+cur.name+(host?('　·　主 '+host.name):''))
+      : (host ? ('主 '+host.name+'　·　一圈还没开始') : '一圈还没开始');
+
+    // 摘要
+    if($('sum')!==document.activeElement) $('sum').value = room.summary||'';
+
+    // 消息
+    var msgs = room.msgs||[];
+    if(!msgs.length){ $('flow').innerHTML='<div class="hint">这间屋子还没人说话。</div>'; return; }
+    var last = msgs[msgs.length-1];
+    if(last.n === lastN) return;                     // 没变就不重画
+    var atBottom = (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 120);
+    lastN = last.n;
+    $('flow').innerHTML = msgs.slice(-120).map(function(m){
+      var me = /花|Jennifer|穆亚赛尔/i.test(m.by||'');
+      return '<div class="row'+(me?' me':'')+'"><div class="name"><b>'+esc(m.by||'？')+'</b> '+hhmm(m.t)+'</div>'
+           + '<div class="bubble">'+esc(m.text)+'</div></div>';
+    }).join('');
+    if(atBottom) window.scrollTo(0, document.body.scrollHeight);
+  }
+  function esc(s){ var d=document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; }
+
+  // 读一次
+  function pull(){
+    if(!CFG.gh){ state('还没填 token——拉开 ☰ 到最底下'); return Promise.resolve(); }
+    return ghGet('room.json').then(function(r){
+      if(!r){ room=JSON.parse(JSON.stringify(BLANK)); sha=null; }
+      else { room=Object.assign(JSON.parse(JSON.stringify(BLANK)), r.data); sha=r.sha; }
+      paint(); state('');
+    }).catch(function(e){ state(e.message); });
+  }
+
+  // 改一次（先拉最新，再改，再写；撞车重试三回）
+  function edit(fn){
+    if(busy) return Promise.resolve(false);
+    busy = true; state('发送中…');
+    var tries = 0;
+    function go(){
+      return ghGet('room.json').then(function(r){
+        var cur = r ? Object.assign(JSON.parse(JSON.stringify(BLANK)), r.data) : JSON.parse(JSON.stringify(BLANK));
+        fn(cur);
+        return ghPut('room.json', cur, r && r.sha).then(function(ok){
+          if(ok){ room=cur; sha=null; paint(); state(''); return true; }
+          if(++tries < 3) return new Promise(function(res){ setTimeout(function(){ res(go()); }, 450); });
+          state('撞车了，再按一次'); return false;
+        });
+      });
+    }
+    return go().catch(function(e){ state(e.message); return false; })
+      .then(function(v){ busy=false; return v; });
+  }
+
+  // ——— 闸 ———
+  $('gates').innerHTML = WORDS.map(function(w){ return '<button data-w="'+w+'">'+w+'</button>'; }).join('');
+  $('gates').onclick = function(e){
+    var w = e.target.getAttribute('data-w'); if(!w) return;
+    edit(function(r){ r.gate={ word:w, by:($('who').value.trim()||'小花'), at:new Date().toISOString(), open:true }; });
+    $('drawer').classList.remove('open');
+  };
+  $('gateClear').onclick = function(){ edit(function(r){ r.gate.open=false; }); };
+
+  // ——— 成员 ———
+  $('addM').onclick = function(){
+    var n=$('newName').value.trim(); if(!n) return;
+    $('newName').value='';
+    edit(function(r){
+      var id='m'+Date.now().toString(36);
+      r.members.push({ id:id, name:n });
+      if(!r.host) r.host=id;
+    });
+  };
+  $('mem').onclick = function(e){
+    var del=e.target.getAttribute('data-del');
+    if(del){ edit(function(r){ r.members=r.members.filter(function(m){return m.id!==del;}); }); return; }
+    var chip=e.target.closest('.chip'); if(!chip) return;
+    var id=chip.getAttribute('data-id');
+    edit(function(r){ r.host=id; r.current=id; r.ringDone=false; });
+  };
+  $('nextB').onclick = function(){
+    edit(function(r){
+      var ids=r.members.map(function(m){return m.id;}); if(!ids.length) return;
+      var h=Math.max(0, ids.indexOf(r.host));
+      if(!r.current){ r.current=ids[h]; r.ringDone=false; return; }
+      var nx=(ids.indexOf(r.current)+1)%ids.length;
+      if(nx===h){ r.current=''; r.ringDone=true; } else { r.current=ids[nx]; r.ringDone=false; }
+    });
+  };
+  $('backB').onclick = function(){ edit(function(r){ r.current=''; r.ringDone=true; }); };
+
+  // ——— 摘要 ———
+  $('saveSum').onclick = function(){
+    var t=$('sum').value;
+    edit(function(r){ r.summary=t; r.sumAt=new Date().toISOString(); }).then(function(ok){ if(ok) $('sumAt').textContent='存好了'; });
+  };
+
+  // ——— token ———
+  $('saveTok').onclick = function(){
+    var t=$('tok').value.trim(); if(!t) return;
+    CFG.gh=t;
+    var old={}; try{ old=JSON.parse(store('call.cfg')||'{}'); }catch(e){}
+    old.gh=t; if(!old.repo) old.repo=CFG.repo;
+    store('call.cfg', JSON.stringify(old));
+    $('tok').value=''; state('存好了'); pull();
+  };
+
+  // ——— 发言 ———
+  var box=$('msg');
+  box.addEventListener('input', function(){ box.style.height='42px'; box.style.height=Math.min(box.scrollHeight,130)+'px'; });
+  box.addEventListener('keydown', function(e){ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); $('send').click(); } });
+  $('send').onclick = function(){
+    var by=$('who').value.trim()||'小花', t=box.value.trim();
+    if(!t) return;
+    box.value=''; box.style.height='42px';
+    edit(function(r){
+      var n=(r.msgs.length?r.msgs[r.msgs.length-1].n:0)+1;
+      r.msgs.push({ n:n, by:by, text:t, t:new Date().toISOString() });
+      if(r.msgs.length>400) r.msgs=r.msgs.slice(-400);
+    }).then(function(ok){ if(ok) window.scrollTo(0, document.body.scrollHeight); });
+  };
+
+  $('openD').onclick=function(){ $('drawer').classList.add('open'); };
+  $('closeD').onclick=function(){ $('drawer').classList.remove('open'); };
+  $('drawer').onclick=function(e){ if(e.target.id==='drawer') $('drawer').classList.remove('open'); };
+
+  // ——— 轮询 ———
+  pull();
+  setInterval(function(){ if(!busy && document.visibilityState==='visible') pull(); }, 3000);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') pull(); });
+})();
+</script>
+</body>
+</html>
